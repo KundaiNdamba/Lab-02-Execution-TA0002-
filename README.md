@@ -67,6 +67,22 @@ DeviceProcessEvents
 
 This is a well-established, high-value detection pattern in practice: Office applications should essentially never spawn a scripting interpreter or unrelated binary during normal use, which keeps the false-positive surface low.
 
+### Result: automated response (Attack Disruption)
+The custom rule did not just generate an alert — it triggered Microsoft Defender's **Attack Disruption** capability, which automatically isolated the affected device as a containment action.
+
+- **Incident:** "Multi-asset attack involving compromised device triggered by custom detection (attack disruption)"
+- **Severity:** Medium | **Status:** New
+- **Device:** `desktop-8rb40k5` — automatically isolated
+- **MITRE techniques auto-tagged by Defender:** T1059.005 (Visual Basic), T1204 (User Execution), T1059 (Command and Scripting Interpreter), TA0002 (Execution)
+
+This confirms the custom detection rule was treated as high-confidence enough for Defender to take automated protective action rather than rely solely on manual analyst response — a meaningfully stronger outcome than a standard alert, and worth calling out as a deliberate result of rule design (Continuous/NRT frequency, tight scope on Office→interpreter child processes) rather than a fluke.
+
+**Follow-up investigation performed:**
+1. Confirmed the isolation in the attack graph and incident details
+2. Reviewed the single active alert ("Suspicious Office Execution") tied to the incident
+3. Un-isolated the device once the finding was confirmed benign (test activity)
+4. Classified and closed the incident with notes referencing the controlled nature of the test
+
 ---
 
 ## Scenario B: Scheduled task execution (T1053.005)
@@ -108,6 +124,7 @@ DeviceProcessEvents
 ---
 
 ## Findings
+- The custom detection rule for Scenario A triggered Defender's **Attack Disruption** feature, automatically isolating the device — demonstrating that well-scoped custom rules can drive automated response, not just alerting.
 - Office macro execution left a clean, isolatable signal once filtered: of 6 raw Word-initiated events, only 1 matched the suspicious-child-process pattern — the rest were ordinary Copilot/AI background activity, underscoring the value of a narrowed query over trusting a broad one at face value.
 - Scheduled task execution via `svchost.exe` was the key pivot for detection — the task name alone (`UpdateCheckHelper`) would not have been suspicious without correlating the actual command line it ran.
 - Both scenarios were built as standing custom detection rules (Continuous/NRT) rather than one-off hunting queries, so they'll fire on any future occurrence rather than requiring a manual re-run.
@@ -133,3 +150,4 @@ See `/screenshots`:
 - `04-detection-rule-office-execution-review.png` — Scenario A custom detection rule, review and create
 - `05-hunting-query-scheduled-task-execution.png` — scheduled task → PowerShell execution hunt
 - `06-detection-rule-scheduled-task-review.png` — Scenario B custom detection rule, review and create
+- `07-attack-disruption-incident-graph.png` — incident triggered by the custom rule, device auto-isolated via Attack Disruption
